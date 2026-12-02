@@ -1,0 +1,438 @@
+;import java.util.Scanner;
+
+class Buku {
+    String kode;
+    String judul;
+    String penulis;
+    int tahunRilis;
+    String kategori;
+    String lokasiRak;
+    String status;
+
+    String namaPeminjam;
+    String kelasPeminjam;
+    String noHpPeminjam;
+    String tanggalPinjam;
+    int lamaPinjam;
+
+    Buku(String kode, String judul, String penulis, int tahunRilis, String kategori, String lokasiRak) {
+        this.kode = kode;
+        this.judul = judul;
+        this.penulis = penulis;
+        this.tahunRilis = tahunRilis;
+        this.kategori = kategori;
+        this.lokasiRak = lokasiRak;
+        this.status = "Tersedia";
+        resetPeminjam();
+    }
+
+    void resetPeminjam() {
+        this.namaPeminjam = "-";
+        this.kelasPeminjam = "-";
+        this.noHpPeminjam = "-";
+        this.tanggalPinjam = "-";
+        this.lamaPinjam = 0;
+    }
+}
+
+public class PerpustakaanMini {
+
+    static Buku[] daftarBuku = new Buku[25];
+    static String[] daftarRak = {"A1", "A2", "A3", "A4", "A5"};
+    static int jumlahBuku = 0;
+    static int dendaPerHari = 2000;
+    static Scanner input = new Scanner(System.in);
+
+    static int bacaAngka(String pesan) {
+        System.out.print(pesan);
+        String teks = input.nextLine().trim();
+        try {
+            return Integer.parseInt(teks);
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    static boolean cekRakValid(String rak) {
+        for (int i = 0; i < daftarRak.length; i++) {
+            if (daftarRak[i].equalsIgnoreCase(rak)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static int hitungIsiRak(String rak) {
+        int total = 0;
+        for (int i = 0; i < jumlahBuku; i++) {
+            if (daftarBuku[i].lokasiRak.equalsIgnoreCase(rak)) {
+                total++;
+            }
+        }
+        return total;
+    }
+
+    static void tampilkanInfoRak() {
+        System.out.print("Kapasitas Rak: ");
+        for (int i = 0; i < daftarRak.length; i++) {
+            int isi = hitungIsiRak(daftarRak[i]);
+            System.out.print(daftarRak[i] + "(" + isi + "/5)");
+            if (i < daftarRak.length - 1) {
+                System.out.print(" | ");
+            }
+        }
+        System.out.println();
+    }
+
+    static int cariBuku(String kataKunci) {
+        try {
+            int nomor = Integer.parseInt(kataKunci);
+            if (nomor >= 1 && nomor <= jumlahBuku) {
+                return nomor - 1;
+            }
+        } catch (NumberFormatException e) {
+            
+        }
+
+        for (int i = 0; i < jumlahBuku; i++) {
+            if (daftarBuku[i].kode.equalsIgnoreCase(kataKunci) ||
+                daftarBuku[i].judul.equalsIgnoreCase(kataKunci)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    static void tambahBuku() {
+        if (jumlahBuku >= daftarBuku.length) {
+            System.out.println("\nSemua rak sudah penuh (maksimal 25 buku)!");
+            return;
+        }
+
+        System.out.println("\n=== TAMBAH DATA BUKU ===");
+        System.out.print("Kode Buku (contoh: B01) : ");
+        String kode = input.nextLine().trim();
+
+        System.out.print("Judul Buku              : ");
+        String judul = input.nextLine().trim();
+
+        System.out.print("Nama Penulis            : ");
+        String penulis = input.nextLine().trim();
+
+        int tahun = bacaAngka("Tahun Rilis             : ");
+        if (tahun <= 0) {
+            tahun = 2026;
+        }
+
+        System.out.print("Kategori Buku           : ");
+        String kategori = input.nextLine().trim();
+
+        String rak = "";
+        while (true) {
+            tampilkanInfoRak();
+            System.out.print("Pilih Lokasi Rak (A1-A5): ");
+            rak = input.nextLine().trim().toUpperCase();
+
+            if (!cekRakValid(rak)) {
+                System.out.println("Rak tidak valid! Pilih antara A1, A2, A3, A4, atau A5.\n");
+            } else if (hitungIsiRak(rak) >= 5) {
+                System.out.println("Rak " + rak + " sudah penuh (maksimal 5 buku)! Silakan pilih rak lain.\n");
+            } else {
+                break;
+            }
+        }
+
+        daftarBuku[jumlahBuku] = new Buku(kode, judul, penulis, tahun, kategori, rak);
+        jumlahBuku++;
+
+        System.out.println("\nBuku \"" + judul + "\" berhasil ditambahkan ke Rak " + rak + ".");
+        System.out.println("Status awal: Tersedia");
+    }
+
+    static void tampilkanBuku() {
+        System.out.println("\n=== DAFTAR DATA BUKU ===");
+
+        if (jumlahBuku == 0) {
+            System.out.println("Belum ada data buku di perpustakaan.");
+            return;
+        }
+
+        int tersedia = 0;
+        int dipinjam = 0;
+
+        for (int i = 0; i < jumlahBuku; i++) {
+            Buku b = daftarBuku[i];
+            System.out.println((i + 1) + ". [" + b.kode + "] " + b.judul);
+            System.out.println("   Penulis   : " + b.penulis + " (" + b.tahunRilis + ")");
+            System.out.println("   Kategori  : " + b.kategori + " | Rak: " + b.lokasiRak);
+            System.out.println("   Status    : " + b.status);
+
+            if (b.status.equals("Dipinjam")) {
+                dipinjam++;
+                System.out.println("   Peminjam  : " + b.namaPeminjam + " (" + b.kelasPeminjam + ")");
+                System.out.println("   Tgl Pinjam: " + b.tanggalPinjam + " (" + b.lamaPinjam + " hari)");
+            } else {
+                tersedia++;
+            }
+            System.out.println("------------------------------------");
+        }
+
+        System.out.println("Total: " + jumlahBuku + "/25 | Tersedia: " + tersedia + " | Dipinjam: " + dipinjam);
+    }
+
+    static void ubahBuku() {
+        if (jumlahBuku == 0) {
+            System.out.println("\nData buku masih kosong.");
+            return;
+        }
+
+        tampilkanBuku();
+        System.out.print("\nMasukkan nomor, kode, atau judul buku yang diubah: ");
+        String kataKunci = input.nextLine().trim();
+        int idx = cariBuku(kataKunci);
+
+        if (idx == -1) {
+            System.out.println("Buku tidak ditemukan! Kembali ke menu utama.");
+            return;
+        }
+
+        Buku b = daftarBuku[idx];
+        System.out.println("\n=== UBAH DATA BUKU ===");
+        System.out.println("Buku dipilih : [" + b.kode + "] " + b.judul);
+        System.out.println("Catatan      : Status (" + b.status + ") tidak diubah di menu ini.\n");
+
+        System.out.print("Kode Buku Baru    : ");
+        b.kode = input.nextLine().trim();
+
+        System.out.print("Judul Buku Baru   : ");
+        b.judul = input.nextLine().trim();
+
+        System.out.print("Penulis Baru      : ");
+        b.penulis = input.nextLine().trim();
+
+        int tahunBaru = bacaAngka("Tahun Rilis Baru  : ");
+        if (tahunBaru > 0) {
+            b.tahunRilis = tahunBaru;
+        }
+
+        System.out.print("Kategori Baru     : ");
+        b.kategori = input.nextLine().trim();
+
+        while (true) {
+            tampilkanInfoRak();
+            System.out.print("Lokasi Rak Baru (saat ini " + b.lokasiRak + "): ");
+            String rakBaru = input.nextLine().trim().toUpperCase();
+
+            if (!cekRakValid(rakBaru)) {
+                System.out.println("Rak tidak valid! Pilih antara A1, A2, A3, A4, atau A5.\n");
+            } else if (!rakBaru.equalsIgnoreCase(b.lokasiRak) && hitungIsiRak(rakBaru) >= 5) {
+                System.out.println("Rak " + rakBaru + " sudah penuh (maksimal 5 buku)! Pilih rak lain.\n");
+            } else {
+                b.lokasiRak = rakBaru;
+                break;
+            }
+        }
+
+        System.out.println("\nData buku berhasil diperbarui (Status tetap: " + b.status + ").");
+    }
+
+    static void hapusBuku() {
+        if (jumlahBuku == 0) {
+            System.out.println("\nData buku masih kosong.");
+            return;
+        }
+
+        tampilkanBuku();
+        System.out.print("\nMasukkan nomor, kode, atau judul buku yang dihapus: ");
+        String kataKunci = input.nextLine().trim();
+        int idx = cariBuku(kataKunci);
+
+        if (idx == -1) {
+            System.out.println("Buku tidak ditemukan! Kembali ke menu utama.");
+            return;
+        }
+
+        Buku b = daftarBuku[idx];
+
+        if (b.status.equals("Dipinjam")) {
+            System.out.println("\nPeringatan! Buku \"" + b.judul + "\" sedang dipinjam oleh " + b.namaPeminjam + ".");
+            System.out.println("Buku tidak boleh dihapus sebelum dikembalikan.");
+            return;
+        }
+
+        System.out.print("Yakin ingin menghapus buku \"" + b.judul + "\"? (y/n): ");
+        String konfirmasi = input.nextLine().trim();
+
+        if (!konfirmasi.equalsIgnoreCase("y")) {
+            System.out.println("Penghapusan dibatalkan.");
+            return;
+        }
+
+        String judulHapus = b.judul;
+        for (int i = idx; i < jumlahBuku - 1; i++) {
+            daftarBuku[i] = daftarBuku[i + 1];
+        }
+        daftarBuku[jumlahBuku - 1] = null;
+        jumlahBuku--;
+
+        System.out.println("Buku \"" + judulHapus + "\" berhasil dihapus.");
+    }
+
+    static void pinjamBuku() {
+        if (jumlahBuku == 0) {
+            System.out.println("\nData buku masih kosong.");
+            return;
+        }
+
+        tampilkanBuku();
+        System.out.print("\nMasukkan nomor, kode, atau judul buku yang dipinjam: ");
+        String kataKunci = input.nextLine().trim();
+        int idx = cariBuku(kataKunci);
+
+        if (idx == -1) {
+            System.out.println("Buku tidak ditemukan! Kembali ke menu utama.");
+            return;
+        }
+
+        Buku b = daftarBuku[idx];
+
+        if (b.status.equals("Dipinjam")) {
+            System.out.println("\nBuku \"" + b.judul + "\" sedang Dipinjam dan tidak dapat dipinjam lagi.");
+            System.out.println("Peminjam saat ini: " + b.namaPeminjam + " (" + b.kelasPeminjam + ")");
+            return;
+        }
+
+        System.out.println("\n=== FORM PEMINJAMAN BUKU ===");
+        System.out.println("Buku : [" + b.kode + "] " + b.judul);
+
+        System.out.print("Nama Peminjam             : ");
+        b.namaPeminjam = input.nextLine().trim();
+
+        System.out.print("Kelas / NIS               : ");
+        b.kelasPeminjam = input.nextLine().trim();
+
+        System.out.print("No. HP Peminjam           : ");
+        b.noHpPeminjam = input.nextLine().trim();
+
+        System.out.print("Tanggal Pinjam (DD-MM-YY) : ");
+        b.tanggalPinjam = input.nextLine().trim();
+
+        int durasi = bacaAngka("Lama Pinjam (hari)        : ");
+        if (durasi <= 0) {
+            durasi = 7;
+        }
+        b.lamaPinjam = durasi;
+        b.status = "Dipinjam";
+
+        System.out.println("\n--- BUKTI PEMINJAMAN ---");
+        System.out.println("Buku     : " + b.judul);
+        System.out.println("Peminjam : " + b.namaPeminjam + " (" + b.kelasPeminjam + ")");
+        System.out.println("No. HP   : " + b.noHpPeminjam);
+        System.out.println("Tanggal  : " + b.tanggalPinjam + " (" + b.lamaPinjam + " hari)");
+        System.out.println("Status   : " + b.status);
+    }
+
+    static void kembalikanBuku() {
+        if (jumlahBuku == 0) {
+            System.out.println("\nData buku masih kosong.");
+            return;
+        }
+
+        tampilkanBuku();
+        System.out.print("\nMasukkan nomor, kode, atau judul buku yang dikembalikan: ");
+        String kataKunci = input.nextLine().trim();
+        int idx = cariBuku(kataKunci);
+
+        if (idx == -1) {
+            System.out.println("Buku tidak ditemukan! Kembali ke menu utama.");
+            return;
+        }
+
+        Buku b = daftarBuku[idx];
+
+        if (b.status.equals("Tersedia")) {
+            System.out.println("\nBuku \"" + b.judul + "\" tidak sedang dipinjam (Status: Tersedia).");
+            return;
+        }
+
+        System.out.println("\n=== FORM PENGEMBALIAN BUKU ===");
+        System.out.println("Buku       : [" + b.kode + "] " + b.judul);
+        System.out.println("Peminjam   : " + b.namaPeminjam + " (" + b.kelasPeminjam + ")");
+        System.out.println("No. HP     : " + b.noHpPeminjam);
+        System.out.println("Tgl Pinjam : " + b.tanggalPinjam + " (Batas " + b.lamaPinjam + " hari)");
+
+        int telat = bacaAngka("\nKeterlambatan (hari, isi 0 jika tepat waktu): ");
+        if (telat < 0) {
+            telat = 0;
+        }
+
+        int totalDenda = telat * dendaPerHari;
+        if (totalDenda > 0) {
+            System.out.println("Terlambat " + telat + " hari. Denda: Rp " + totalDenda);
+        } else {
+            System.out.println("Tepat waktu. Denda: Rp 0");
+        }
+
+        System.out.print("Konfirmasi pengembalian buku? (y/n): ");
+        String konfirmasi = input.nextLine().trim();
+
+        if (!konfirmasi.equalsIgnoreCase("y")) {
+            System.out.println("Pengembalian dibatalkan.");
+            return;
+        }
+
+        b.status = "Tersedia";
+        b.resetPeminjam();
+
+        System.out.println("\nPengembalian berhasil! Status buku \"" + b.judul + "\" kembali Tersedia.");
+    }
+
+    public static void main(String[] args) {
+        int pilihan;
+
+        do {
+            System.out.println("\n===============================");
+            System.out.println("   APLIKASI PERPUSTAKAAN MINI  ");
+            System.out.println("===============================");
+            System.out.println("1. Tambah Data Buku");
+            System.out.println("2. Tampilkan Data Buku");
+            System.out.println("3. Ubah Data Buku");
+            System.out.println("4. Hapus Data Buku");
+            System.out.println("5. Peminjaman Buku");
+            System.out.println("6. Pengembalian Buku");
+            System.out.println("7. Keluar");
+            System.out.println("===============================");
+
+            pilihan = bacaAngka("Pilih menu (1-7): ");
+
+            switch (pilihan) {
+                case 1:
+                    tambahBuku();
+                    break;
+                case 2:
+                    tampilkanBuku();
+                    break;
+                case 3:
+                    ubahBuku();
+                    break;
+                case 4:
+                    hapusBuku();
+                    break;
+                case 5:
+                    pinjamBuku();
+                    break;
+                case 6:
+                    kembalikanBuku();
+                    break;
+                case 7:
+                    System.out.println("\nProgram selesai. Terima kasih!");
+                    break;
+                default:
+                    System.out.println("\nPilihan tidak valid, masukkan angka 1-7.");
+            }
+        } while (pilihan != 7);
+
+        input.close();
+    }
+}
+
