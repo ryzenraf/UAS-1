@@ -1,0 +1,212 @@
+## BAB II: PSEUDOCODE PROGRAM & PENJELASANNYA
+
+### 2.1 Pengertian dan Notasi Pseudocode
+Pseudocode (kode semu) adalah cara menuliskan logika algoritma menggunakan struktur menyerupai bahasa pemrograman tingkat tinggi, namun tetap mudah dibaca oleh manusia tanpa terikat aturan sintaks ketat suatu kompiler. Dalam dokumen ini, pseudocode disusun menggunakan kata kunci standar seperti `RECORD`, `DEKLARASI`, `FUNCTION`, `PROCEDURE`, `INPUT`, `OUTPUT`, `IF-THEN-ELSE`, `FOR`, `WHILE`, dan `DO-WHILE` agar selaras langsung dengan kode sumber `PerpustakaanMini.java`.
+
+### 2.2 Pseudocode Lengkap Aplikasi Perpustakaan Mini
+
+```text
+RECORD Buku:
+    kode, judul, penulis, kategori, lokasiRak, status : STRING
+    tahunRilis, lamaPinjam : INTEGER
+    namaPeminjam, kelasPeminjam, noHpPeminjam, tanggalPinjam : STRING
+
+    PROCEDURE resetPeminjam():
+        namaPeminjam <- "-"
+        kelasPeminjam <- "-"
+        noHpPeminjam <- "-"
+        tanggalPinjam <- "-"
+        lamaPinjam <- 0
+    END PROCEDURE
+END RECORD
+
+DEKLARASI GLOBAL:
+    daftarBuku : ARRAY[0..24] OF Buku
+    daftarRak  : ARRAY[0..4] OF STRING <- ["A1", "A2", "A3", "A4", "A5"]
+    jumlahBuku : INTEGER <- 0
+    dendaPerHari : INTEGER <- 2000
+
+FUNCTION cekRakValid(rak : STRING) -> BOOLEAN:
+    FOR i <- 0 TO 4 DO
+        IF daftarRak[i] == rak (abaikan huruf besar/kecil) THEN
+            RETURN TRUE
+        END IF
+    END FOR
+    RETURN FALSE
+END FUNCTION
+
+FUNCTION hitungIsiRak(rak : STRING) -> INTEGER:
+    total <- 0
+    FOR i <- 0 TO jumlahBuku - 1 DO
+        IF daftarBuku[i].lokasiRak == rak (abaikan huruf besar/kecil) THEN
+            total <- total + 1
+        END IF
+    END FOR
+    RETURN total
+END FUNCTION
+
+FUNCTION cariBuku(kataKunci : STRING) -> INTEGER:
+    IF kataKunci berupa angka nomor (1 <= nomor <= jumlahBuku) THEN
+        RETURN nomor - 1
+    END IF
+    FOR i <- 0 TO jumlahBuku - 1 DO
+        IF daftarBuku[i].kode == kataKunci OR daftarBuku[i].judul == kataKunci THEN
+            RETURN i
+        END IF
+    END FOR
+    RETURN -1
+END FUNCTION
+
+PROCEDURE tambahBuku():
+    IF jumlahBuku >= 25 THEN
+        OUTPUT "Semua rak sudah penuh (maksimal 25 buku)!"
+        RETURN
+    END IF
+    INPUT kode, judul, penulis, tahun, kategori
+    IF tahun <= 0 THEN tahun <- 2026 END IF
+
+    WHILE TRUE DO
+        Tampilkan kapasitas setiap rak A1..A5
+        INPUT rak (ubah ke huruf kapital)
+        IF NOT cekRakValid(rak) THEN
+            OUTPUT "Rak tidak valid! Pilih antara A1, A2, A3, A4, atau A5."
+        ELSE IF hitungIsiRak(rak) >= 5 THEN
+            OUTPUT "Rak penuh (maksimal 5 buku)! Silakan pilih rak lain."
+        ELSE
+            BREAK
+        END IF
+    END WHILE
+
+    daftarBuku[jumlahBuku] <- Buku baru(kode, judul, penulis, tahun, kategori, rak)
+    daftarBuku[jumlahBuku].status <- "Tersedia"
+    CALL daftarBuku[jumlahBuku].resetPeminjam()
+    jumlahBuku <- jumlahBuku + 1
+    OUTPUT "Buku berhasil ditambahkan. Status awal: Tersedia"
+END PROCEDURE
+
+PROCEDURE tampilkanBuku():
+    IF jumlahBuku == 0 THEN
+        OUTPUT "Belum ada data buku di perpustakaan."
+        RETURN
+    END IF
+    tersedia <- 0; dipinjam <- 0
+    FOR i <- 0 TO jumlahBuku - 1 DO
+        OUTPUT nomor, kode, judul, penulis, tahunRilis, kategori, lokasiRak, status
+        IF daftarBuku[i].status == "Dipinjam" THEN
+            dipinjam <- dipinjam + 1
+            OUTPUT namaPeminjam, kelasPeminjam, tanggalPinjam, lamaPinjam
+        ELSE
+            tersedia <- tersedia + 1
+        END IF
+    END FOR
+    OUTPUT "Total:", jumlahBuku, "/25 | Tersedia:", tersedia, "| Dipinjam:", dipinjam
+END PROCEDURE
+
+PROCEDURE ubahBuku():
+    IF jumlahBuku == 0 THEN OUTPUT "Data buku masih kosong."; RETURN END IF
+    CALL tampilkanBuku()
+    INPUT kataKunci
+    idx <- cariBuku(kataKunci)
+    IF idx == -1 THEN OUTPUT "Buku tidak ditemukan!"; RETURN END IF
+
+    INPUT kodeBaru, judulBaru, penulisBaru, tahunBaru, kategoriBaru
+    WHILE TRUE DO
+        INPUT rakBaru
+        IF cekRakValid(rakBaru) AND (rakBaru == rakLama OR hitungIsiRak(rakBaru) < 5) THEN
+            lokasiRak <- rakBaru
+            BREAK
+        END IF
+    END WHILE
+    OUTPUT "Data buku berhasil diperbarui (Status tetap)."
+END PROCEDURE
+
+PROCEDURE hapusBuku():
+    IF jumlahBuku == 0 THEN OUTPUT "Data buku masih kosong."; RETURN END IF
+    CALL tampilkanBuku()
+    INPUT kataKunci
+    idx <- cariBuku(kataKunci)
+    IF idx == -1 THEN OUTPUT "Buku tidak ditemukan!"; RETURN END IF
+
+    IF daftarBuku[idx].status == "Dipinjam" THEN
+        OUTPUT "Peringatan! Buku sedang dipinjam dan tidak boleh dihapus."
+        RETURN
+    END IF
+
+    INPUT konfirmasi
+    IF konfirmasi == "y" OR konfirmasi == "Y" THEN
+        FOR i <- idx TO jumlahBuku - 2 DO
+            daftarBuku[i] <- daftarBuku[i + 1]
+        END FOR
+        daftarBuku[jumlahBuku - 1] <- NULL
+        jumlahBuku <- jumlahBuku - 1
+        OUTPUT "Buku berhasil dihapus."
+    END IF
+END PROCEDURE
+
+PROCEDURE pinjamBuku():
+    IF jumlahBuku == 0 THEN OUTPUT "Data buku masih kosong."; RETURN END IF
+    CALL tampilkanBuku()
+    INPUT kataKunci
+    idx <- cariBuku(kataKunci)
+    IF idx == -1 THEN OUTPUT "Buku tidak ditemukan!"; RETURN END IF
+
+    IF daftarBuku[idx].status == "Dipinjam" THEN
+        OUTPUT "Buku sedang Dipinjam dan tidak dapat dipinjam lagi."
+        RETURN
+    END IF
+
+    INPUT namaPeminjam, kelasPeminjam, noHpPeminjam, tanggalPinjam, durasi
+    IF durasi <= 0 THEN durasi <- 7 END IF
+    daftarBuku[idx].lamaPinjam <- durasi
+    daftarBuku[idx].status <- "Dipinjam"
+    OUTPUT "Bukti Peminjaman berhasil dicetak."
+END PROCEDURE
+
+PROCEDURE kembalikanBuku():
+    IF jumlahBuku == 0 THEN OUTPUT "Data buku masih kosong."; RETURN END IF
+    CALL tampilkanBuku()
+    INPUT kataKunci
+    idx <- cariBuku(kataKunci)
+    IF idx == -1 THEN OUTPUT "Buku tidak ditemukan!"; RETURN END IF
+
+    IF daftarBuku[idx].status == "Tersedia" THEN
+        OUTPUT "Buku tidak sedang dipinjam."
+        RETURN
+    END IF
+
+    INPUT telat
+    IF telat < 0 THEN telat <- 0 END IF
+    totalDenda <- telat * dendaPerHari
+    OUTPUT "Denda: Rp", totalDenda
+
+    INPUT konfirmasi
+    IF konfirmasi == "y" OR konfirmasi == "Y" THEN
+        daftarBuku[idx].status <- "Tersedia"
+        CALL daftarBuku[idx].resetPeminjam()
+        OUTPUT "Pengembalian berhasil! Status buku kembali Tersedia."
+    END IF
+END PROCEDURE
+
+PROGRAM UTAMA (MAIN):
+    DO
+        OUTPUT "MENU APLIKASI PERPUSTAKAAN MINI (1-7)"
+        INPUT pilihan
+        SWITCH pilihan:
+            CASE 1: CALL tambahBuku()
+            CASE 2: CALL tampilkanBuku()
+            CASE 3: CALL ubahBuku()
+            CASE 4: CALL hapusBuku()
+            CASE 5: CALL pinjamBuku()
+            CASE 6: CALL kembalikanBuku()
+            CASE 7: OUTPUT "Program selesai. Terima kasih!"
+            DEFAULT: OUTPUT "Pilihan tidak valid, masukkan angka 1-7."
+        END SWITCH
+    WHILE pilihan != 7
+END PROGRAM
+
+
+2.3 Penjelasan Struktur Blok Pseudocode
+Blok RECORD Buku & Deklarasi Global: Mendefinisikan tipe data terstruktur yang menggabungkan atribut buku (kode, judul, penulis, tahunRilis, kategori, lokasiRak, status) dengan atribut peminjam (namaPeminjam, kelasPeminjam, noHpPeminjam, tanggalPinjam, lamaPinjam) dalam satu objek, serta menyiapkan array daftarBuku[0..24] sebagai memori penyimpanan utama.
+Blok Fungsi Bantu (cekRakValid, hitungIsiRak, cariBuku): Memecah logika validasi dan pencarian menjadi fungsi-fungsi kecil yang dapat dipanggil berulang kali oleh berbagai menu. Fungsi cariBuku mendukung pencarian fleksibel berdasarkan indeks nomor urut, kode buku, maupun judul buku.
+Blok Prosedur CRUD & Transaksi (tambahBuku s/d kembalikanBuku): Mengatur operasi manipulasi data array dan perubahan status peminjaman. Pada hapusBuku digunakan perulangan geser elemen array agar tidak ada celah kosong di tengah indeks.
+Blok PROGRAM UTAMA (DO-WHILE & SWITCH): Menjaga aplikasi tetap berjalan selama pengguna belum memilih angka 7, serta mengarahkan setiap input menu ke prosedur yang sesuai.
